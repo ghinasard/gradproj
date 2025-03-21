@@ -517,6 +517,8 @@ const EditMealForm = ({ meal, onClose }: { meal: Meal, onClose: () => void }) =>
     // Here you would normally update the meal via API
     onClose();
   };
+  
+  // Set the button text appropriately for editing
 
   return (
     <Form {...form}>
