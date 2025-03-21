@@ -41,41 +41,40 @@ export default function CalorieProgress() {
   
   const caloriesRemaining = calorieData.target - calorieData.current;
   const progressPercentage = Math.min((calorieData.current / calorieData.target) * 100, 100);
-  const progressAngle = (progressPercentage / 100) * 180; // Half circle = 180 degrees
   
   return (
     <div className="flex flex-col items-center">
-      <div className="relative w-60 h-32 mb-4">
-        {/* Single SVG for the progress arc */}
-        <svg className="w-full" viewBox="0 0 200 100" style={{ position: 'absolute', top: 0, left: 0 }}>
-          {/* Background Arc */}
-          <path 
-            d="M 100,100 A 50,50 0 1,1 100,99.99" 
-            fill="none" 
-            stroke="#e5e7eb" 
-            strokeWidth="12" 
-            strokeLinecap="round"
-          />
+      {/* Completely redesigned circular progress */}
+      <div className="relative mb-6 mt-4">
+        <div className="w-48 h-48 relative">
+          {/* Background circle */}
+          <div className="w-full h-full rounded-full bg-gray-100"></div>
           
-          {/* Progress Arc */}
-          <path 
-            d={`M 100,100 A 50,50 0 ${progressAngle > 90 ? 1 : 0},1 ${100 + 50 * Math.sin(progressAngle * Math.PI / 180)},${100 - 50 * Math.cos(progressAngle * Math.PI / 180)}`}
-            fill="none" 
-            stroke="#3498db" 
-            strokeWidth="12" 
-            strokeLinecap="round"
-          />
-        </svg>
-        
-        {/* Text overlay positioned absolutely */}
-        <div className="absolute top-0 left-0 w-full h-full flex justify-center">
-          <div className="mt-4 text-center">
-            <p className="text-sm font-medium text-gray-500">Calories</p>
-            <div className="flex items-end justify-center">
-              <span className="text-3xl font-bold text-gray-800">{calorieData.current.toLocaleString()}</span>
-              <span className="text-sm text-gray-500 mb-1 ml-1">/{calorieData.target.toLocaleString()}</span>
+          {/* Progress circle */}
+          <div 
+            className="absolute top-0 left-0 w-full h-full rounded-full bg-blue-500" 
+            style={{ 
+              clipPath: `polygon(50% 50%, 50% 0%, ${progressPercentage < 25 
+                ? `${50 + 50 * Math.tan(progressPercentage / 100 * 2 * Math.PI)}% 0%` 
+                : progressPercentage < 50 
+                  ? "100% 0%, 100% " + (50 - 50 * Math.tan((0.5 - progressPercentage / 100) * 2 * Math.PI)) + "%" 
+                  : progressPercentage < 75 
+                    ? "100% 0%, 100% 100%, " + (50 + 50 * Math.tan((0.75 - progressPercentage / 100) * 2 * Math.PI)) + "% 100%" 
+                    : "100% 0%, 100% 100%, 0% 100%, 0% " + (50 + 50 * Math.tan((1 - progressPercentage / 100) * 2 * Math.PI)) + "%"
+              })` 
+            }}
+          ></div>
+          
+          {/* Inner white circle for cutout effect */}
+          <div className="absolute top-[15%] left-[15%] w-[70%] h-[70%] rounded-full bg-white flex items-center justify-center">
+            <div className="text-center">
+              <p className="text-sm font-medium text-gray-500">Calories</p>
+              <div className="flex items-end justify-center">
+                <span className="text-2xl font-bold text-gray-800">{calorieData.current.toLocaleString()}</span>
+                <span className="text-xs text-gray-500 mb-1 ml-1">/{calorieData.target.toLocaleString()}</span>
+              </div>
+              <p className="text-xs text-green-500 font-medium">{caloriesRemaining} remaining</p>
             </div>
-            <p className="text-sm text-green-500 font-medium">{caloriesRemaining} calories remaining</p>
           </div>
         </div>
       </div>
