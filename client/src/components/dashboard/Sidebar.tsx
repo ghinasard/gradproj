@@ -12,8 +12,8 @@ type NavItemProps = {
 
 const NavItem = ({ href, icon, children, isActive }: NavItemProps) => (
   <Link href={href}>
-    <a 
-      className={`flex items-center px-4 py-3 ${
+    <div 
+      className={`flex items-center px-4 py-3 cursor-pointer ${
         isActive 
           ? "text-primary bg-blue-50 rounded-md font-medium" 
           : "text-gray-600 hover:bg-gray-100 rounded-md"
@@ -21,7 +21,7 @@ const NavItem = ({ href, icon, children, isActive }: NavItemProps) => (
     >
       {icon}
       {children}
-    </a>
+    </div>
   </Link>
 );
 
