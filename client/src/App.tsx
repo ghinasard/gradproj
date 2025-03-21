@@ -7,6 +7,8 @@ import { AuthProvider } from "./hooks/use-auth";
 import Dashboard from "@/pages/dashboard";
 import AuthPage from "@/pages/auth-page";
 import MealsPage from "@/pages/meals-page";
+import HabitsPage from "@/pages/habits-page";
+import CalendarPage from "@/pages/calendar-page";
 import { ProtectedRoute } from "./lib/protected-route";
 
 // Temporary placeholder for routes that haven't been implemented yet
@@ -30,8 +32,8 @@ function Router() {
     <Switch>
       <ProtectedRoute path="/" component={Dashboard} />
       <ProtectedRoute path="/meals" component={MealsPage} />
-      <ProtectedRoute path="/habits" component={UnderConstruction} />
-      <ProtectedRoute path="/calendar" component={UnderConstruction} />
+      <ProtectedRoute path="/habits" component={HabitsPage} />
+      <ProtectedRoute path="/calendar" component={CalendarPage} />
       <ProtectedRoute path="/ai-assistant" component={UnderConstruction} />
       <ProtectedRoute path="/settings" component={UnderConstruction} />
       <Route path="/auth" component={AuthPage} />

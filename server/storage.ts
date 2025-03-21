@@ -6,7 +6,7 @@ const MemoryStore = createMemoryStore(session);
 
 // Interface for storage operations
 export interface IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: any; // Using 'any' to avoid type issues with SessionStore
   
   // User operations
   getUser(id: number): Promise<User | undefined>;
@@ -27,7 +27,7 @@ export interface IStorage {
 
 // In-memory storage implementation
 export class MemStorage implements IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: any; // Using 'any' to avoid type issues with SessionStore
   private users: Map<number, User>;
   private meals: Map<number, any[]>;
   private goals: Map<number, any[]>;
