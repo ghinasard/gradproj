@@ -82,7 +82,18 @@ export default function AuthPage() {
 
   function onRegisterSubmit(values: RegisterValues) {
     const { confirmPassword, ...userData } = values;
-    registerMutation.mutate(userData);
+    registerMutation.mutate(userData, {
+      onError: (error) => {
+        // Display the specific error from the server
+        // Username already exists or Email already in use will be shown
+        registerForm.setError("username", { 
+          message: error.message === "Username already exists" ? error.message : undefined 
+        });
+        registerForm.setError("email", { 
+          message: error.message === "Email already in use" ? error.message : undefined 
+        });
+      }
+    });
   }
 
   function handleSocialLogin(provider: string) {

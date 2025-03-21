@@ -45,8 +45,9 @@ export default function CalorieProgress() {
   
   return (
     <div className="flex flex-col items-center">
-      <div className="relative w-60 h-30">
-        <svg className="w-full" viewBox="0 0 200 100">
+      <div className="relative w-60 h-32 mb-4">
+        {/* Single SVG for the progress arc */}
+        <svg className="w-full" viewBox="0 0 200 100" style={{ position: 'absolute', top: 0, left: 0 }}>
           {/* Background Arc */}
           <path 
             d="M 100,100 A 50,50 0 1,1 100,99.99" 
@@ -65,6 +66,8 @@ export default function CalorieProgress() {
             strokeLinecap="round"
           />
         </svg>
+        
+        {/* Text overlay positioned absolutely */}
         <div className="absolute top-0 left-0 w-full h-full flex justify-center">
           <div className="mt-4 text-center">
             <p className="text-sm font-medium text-gray-500">Calories</p>
@@ -76,6 +79,8 @@ export default function CalorieProgress() {
           </div>
         </div>
       </div>
+      
+      {/* Nutrient indicators */}
       <div className="flex space-x-8 mt-2">
         {calorieData.nutrients.map(nutrient => (
           <NutrientIndicator
