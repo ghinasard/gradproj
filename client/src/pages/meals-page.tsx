@@ -792,7 +792,7 @@ const EditMealForm = ({ meal, onClose }: { meal: Meal, onClose: () => void }) =>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">Add Meal</Button>
+          <Button type="submit">Update Meal</Button>
         </DialogFooter>
       </form>
     </Form>
