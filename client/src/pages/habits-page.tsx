@@ -5,8 +5,17 @@ import { getQueryFn } from "@/lib/queryClient";
 import Sidebar from "@/components/dashboard/Sidebar";
 import { 
   Loader2, Search, Plus, AlertCircle, MoreVertical, Calendar, ChevronLeft, ChevronRight, 
-  ArrowUp, ArrowDown, CheckCircle2, Utensils, BarChart3, Timer, Clock 
+  ArrowUp, ArrowDown, CheckCircle2, Utensils, BarChart3, Timer, Clock, Pencil, Trash2,
+  Pause, Play
 } from "lucide-react";
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -80,7 +89,7 @@ const habitSchema = z.object({
 type HabitFormValues = z.infer<typeof habitSchema>;
 
 // Habit Item Component
-const HabitItem = ({ habit }: { habit: Habit }) => {
+const HabitItem = ({ habit, onEdit, onDelete }: { habit: Habit, onEdit: (habit: Habit) => void, onDelete: (id: number) => void }) => {
   return (
     <Card className="mb-4">
       <CardHeader className="pb-2">
@@ -106,9 +115,41 @@ const HabitItem = ({ habit }: { habit: Habit }) => {
             </CardTitle>
             <CardDescription>{habit.description}</CardDescription>
           </div>
-          <Button variant="ghost" size="icon">
-            <MoreVertical className="h-4 w-4" />
-          </Button>
+          <div className="relative">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEdit(habit)}>
+                  <Pencil className="h-4 w-4 mr-2" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onDelete(habit.id)} className="text-red-600">
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem>
+                  <BarChart3 className="h-4 w-4 mr-2" />
+                  View Stats
+                </DropdownMenuItem>
+                {habit.status === "active" ? (
+                  <DropdownMenuItem>
+                    <Pause className="h-4 w-4 mr-2" />
+                    Pause Habit
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem>
+                    <Play className="h-4 w-4 mr-2" />
+                    Resume Habit
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
@@ -328,10 +369,10 @@ const HabitSuggestions = ({ onSelect }: { onSelect: (habit: any) => void }) => {
 export default function HabitsPage() {
   const { user } = useAuth();
   const [isAddHabitOpen, setIsAddHabitOpen] = useState(false);
+  const [isEditHabitOpen, setIsEditHabitOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("active");
-  
-  // Mock data for demonstration
-  const habits: Habit[] = [
+  const [currentHabit, setCurrentHabit] = useState<Habit | null>(null);
+  const [habitsList, setHabitsList] = useState<Habit[]>([
     {
       id: 1,
       name: "Eat More Vegetables",
@@ -365,13 +406,24 @@ export default function HabitsPage() {
       createdAt: "2023-04-10",
       status: "active"
     }
-  ];
+  ]);
   
-  const filteredHabits = habits.filter(habit => {
+  const filteredHabits = habitsList.filter(habit => {
     if (activeTab === "active") return habit.status === "active";
     if (activeTab === "completed") return habit.status === "completed";
     return habit.status === "paused";
   });
+  
+  const handleEditHabit = (habit: Habit) => {
+    setCurrentHabit(habit);
+    setIsEditHabitOpen(true);
+  };
+  
+  const handleDeleteHabit = (id: number) => {
+    if (confirm("Are you sure you want to delete this habit?")) {
+      setHabitsList(habitsList.filter(habit => habit.id !== id));
+    }
+  };
   
   const handleHabitSuggestionSelect = (suggestion: any) => {
     // This would pre-fill the add habit form with the suggestion
@@ -425,7 +477,12 @@ export default function HabitsPage() {
                 <>
                   <div>
                     {filteredHabits.map(habit => (
-                      <HabitItem key={habit.id} habit={habit} />
+                      <HabitItem 
+                        key={habit.id} 
+                        habit={habit} 
+                        onEdit={handleEditHabit}
+                        onDelete={handleDeleteHabit}
+                      />
                     ))}
                   </div>
                   

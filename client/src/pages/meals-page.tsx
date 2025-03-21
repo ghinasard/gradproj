@@ -2,7 +2,17 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
-import { Loader2, Search, Plus, AlertCircle, MoreVertical } from "lucide-react";
+import { 
+  Loader2, Search, Plus, AlertCircle, MoreVertical, 
+  Pencil, Trash2, Copy, Share, CalendarRange 
+} from "lucide-react";
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -71,7 +81,7 @@ const defaultIngredient = {
 };
 
 // Meal item component
-const MealItem = ({ meal }: { meal: Meal }) => {
+const MealItem = ({ meal, onEdit, onDelete }: { meal: Meal, onEdit: (meal: Meal) => void, onDelete: (id: number) => void }) => {
   return (
     <Card className="mb-4">
       <CardHeader className="pb-2">
@@ -81,9 +91,38 @@ const MealItem = ({ meal }: { meal: Meal }) => {
             <CardTitle className="text-lg">{meal.name}</CardTitle>
             <CardDescription>{meal.time} • {meal.calories} kcal</CardDescription>
           </div>
-          <Button variant="ghost" size="icon">
-            <MoreVertical className="h-4 w-4" />
-          </Button>
+          <div className="relative">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEdit(meal)}>
+                  <Pencil className="h-4 w-4 mr-2" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onDelete(meal.id)} className="text-red-600">
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem>
+                  <Copy className="h-4 w-4 mr-2" />
+                  Duplicate
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <CalendarRange className="h-4 w-4 mr-2" />
+                  Add to Meal Plan
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Share className="h-4 w-4 mr-2" />
+                  Share Recipe
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
