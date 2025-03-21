@@ -2,19 +2,19 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
-import { Loader2, Search, Filter, Plus, AlertCircle, MoreVertical } from "lucide-react";
+import { Loader2, Search, Plus, AlertCircle, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import Sidebar from "@/components/dashboard/Sidebar";
 
 // Meal type definition
 type Meal = {
@@ -27,6 +27,7 @@ type Meal = {
     name: string;
     quantity: string;
     calories: number;
+    cookingMethod?: string;
   }[];
   date: string;
 };
@@ -91,7 +92,9 @@ const MealItem = ({ meal }: { meal: Meal }) => {
           <ul className="text-sm text-gray-600 list-disc pl-5">
             {meal.ingredients.map((ingredient, i) => (
               <li key={i}>
-                {ingredient.name} ({ingredient.quantity}) - {ingredient.calories} kcal
+                {ingredient.name} ({ingredient.quantity}) 
+                {ingredient.cookingMethod && ` - ${ingredient.cookingMethod}`} 
+                - {ingredient.calories} kcal
               </li>
             ))}
           </ul>
@@ -462,7 +465,7 @@ export default function MealsPage() {
       time: "12:45 PM",
       calories: 410,
       ingredients: [
-        { name: "Chicken Breast", quantity: "150g", calories: 230 },
+        { name: "Chicken Breast", quantity: "150g", cookingMethod: "Grilled", calories: 230 },
         { name: "Mixed Greens", quantity: "2 cups", calories: 30 },
         { name: "Cherry Tomatoes", quantity: "1/2 cup", calories: 25 },
         { name: "Olive Oil", quantity: "1 tbsp", calories: 120 },
@@ -478,111 +481,117 @@ export default function MealsPage() {
   );
 
   return (
-    <div className="container mx-auto py-6 max-w-4xl">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Meals</h1>
-        
-        <Dialog open={isAddMealOpen} onOpenChange={setIsAddMealOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Meal
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[525px] max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Add a New Meal</DialogTitle>
-              <DialogDescription>
-                Track your food intake by adding meal details.
-              </DialogDescription>
-            </DialogHeader>
-            <AddMealForm onClose={() => setIsAddMealOpen(false)} />
-          </DialogContent>
-        </Dialog>
-      </div>
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar />
       
-      <div className="mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input 
-            placeholder="Search meals or ingredients..." 
-            className="pl-10"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      <div className="flex-1 overflow-auto">
+        <div className="container mx-auto py-6 px-4 max-w-5xl">
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-2xl font-bold">Meals</h1>
+            
+            <Dialog open={isAddMealOpen} onOpenChange={setIsAddMealOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Meal
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[525px] max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Add a New Meal</DialogTitle>
+                  <DialogDescription>
+                    Track your food intake by adding meal details.
+                  </DialogDescription>
+                </DialogHeader>
+                <AddMealForm onClose={() => setIsAddMealOpen(false)} />
+              </DialogContent>
+            </Dialog>
+          </div>
+          
+          <div className="mb-6">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input 
+                placeholder="Search meals or ingredients..." 
+                className="pl-10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+          
+          <Tabs defaultValue="today" value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid grid-cols-3 mb-6">
+              <TabsTrigger value="today">Today</TabsTrigger>
+              <TabsTrigger value="week">This Week</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="today" className="space-y-4">
+              {isLoading ? (
+                <div className="flex justify-center py-10">
+                  <Loader2 className="h-10 w-10 animate-spin text-gray-400" />
+                </div>
+              ) : error ? (
+                <div className="flex flex-col items-center py-10 text-center">
+                  <AlertCircle className="h-10 w-10 text-red-500 mb-4" />
+                  <h3 className="text-lg font-medium">Failed to load meals</h3>
+                  <p className="text-gray-500">Please try again later</p>
+                </div>
+              ) : displayMeals.length === 0 ? (
+                <div className="flex flex-col items-center py-10 text-center">
+                  <p className="text-gray-500 mb-4">No meals found for today</p>
+                  <Button onClick={() => setIsAddMealOpen(true)}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Your First Meal
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="mb-4">
+                    <h2 className="text-lg font-medium mb-2">Today's Meals</h2>
+                    <div className="grid grid-cols-3 gap-4 mb-4">
+                      <Card className="flex flex-col items-center justify-center p-4 text-center">
+                        <h3 className="text-sm font-medium text-gray-500">Total Calories</h3>
+                        <p className="text-3xl font-bold">{displayMeals.reduce((sum, meal) => sum + meal.calories, 0)}</p>
+                        <p className="text-xs text-gray-500">kcal</p>
+                      </Card>
+                      <Card className="flex flex-col items-center justify-center p-4 text-center">
+                        <h3 className="text-sm font-medium text-gray-500">Protein</h3>
+                        <p className="text-3xl font-bold">65</p>
+                        <p className="text-xs text-gray-500">g</p>
+                      </Card>
+                      <Card className="flex flex-col items-center justify-center p-4 text-center">
+                        <h3 className="text-sm font-medium text-gray-500">Meals</h3>
+                        <p className="text-3xl font-bold">{displayMeals.length}</p>
+                        <p className="text-xs text-gray-500">today</p>
+                      </Card>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    {displayMeals.map(meal => (
+                      <MealItem key={meal.id} meal={meal} />
+                    ))}
+                  </div>
+                </>
+              )}
+            </TabsContent>
+            
+            <TabsContent value="week">
+              <div className="flex flex-col items-center py-10 text-center">
+                <p className="text-gray-500">Weekly meal summary coming soon</p>
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="history">
+              <div className="flex flex-col items-center py-10 text-center">
+                <p className="text-gray-500">Meal history and trends coming soon</p>
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
-      
-      <Tabs defaultValue="today" value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid grid-cols-3 mb-6">
-          <TabsTrigger value="today">Today</TabsTrigger>
-          <TabsTrigger value="week">This Week</TabsTrigger>
-          <TabsTrigger value="history">History</TabsTrigger>
-        </TabsList>
-        
-        <TabsContent value="today" className="space-y-4">
-          {isLoading ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="h-10 w-10 animate-spin text-gray-400" />
-            </div>
-          ) : error ? (
-            <div className="flex flex-col items-center py-10 text-center">
-              <AlertCircle className="h-10 w-10 text-red-500 mb-4" />
-              <h3 className="text-lg font-medium">Failed to load meals</h3>
-              <p className="text-gray-500">Please try again later</p>
-            </div>
-          ) : displayMeals.length === 0 ? (
-            <div className="flex flex-col items-center py-10 text-center">
-              <p className="text-gray-500 mb-4">No meals found for today</p>
-              <Button onClick={() => setIsAddMealOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Your First Meal
-              </Button>
-            </div>
-          ) : (
-            <>
-              <div className="mb-4">
-                <h2 className="text-lg font-medium mb-2">Today's Meals</h2>
-                <div className="grid grid-cols-3 gap-4 mb-4">
-                  <Card className="flex flex-col items-center justify-center p-4 text-center">
-                    <h3 className="text-sm font-medium text-gray-500">Total Calories</h3>
-                    <p className="text-3xl font-bold">{displayMeals.reduce((sum, meal) => sum + meal.calories, 0)}</p>
-                    <p className="text-xs text-gray-500">kcal</p>
-                  </Card>
-                  <Card className="flex flex-col items-center justify-center p-4 text-center">
-                    <h3 className="text-sm font-medium text-gray-500">Protein</h3>
-                    <p className="text-3xl font-bold">65</p>
-                    <p className="text-xs text-gray-500">g</p>
-                  </Card>
-                  <Card className="flex flex-col items-center justify-center p-4 text-center">
-                    <h3 className="text-sm font-medium text-gray-500">Meals</h3>
-                    <p className="text-3xl font-bold">{displayMeals.length}</p>
-                    <p className="text-xs text-gray-500">today</p>
-                  </Card>
-                </div>
-              </div>
-              
-              <div>
-                {displayMeals.map(meal => (
-                  <MealItem key={meal.id} meal={meal} />
-                ))}
-              </div>
-            </>
-          )}
-        </TabsContent>
-        
-        <TabsContent value="week">
-          <div className="flex flex-col items-center py-10 text-center">
-            <p className="text-gray-500">Weekly meal summary coming soon</p>
-          </div>
-        </TabsContent>
-        
-        <TabsContent value="history">
-          <div className="flex flex-col items-center py-10 text-center">
-            <p className="text-gray-500">Meal history and trends coming soon</p>
-          </div>
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }
