@@ -9,6 +9,21 @@ const isAuthenticated = (req: Request, res: Response, next: any) => {
   next();
 };
 
+// Middleware to check admin status
+const isAdmin = async (req: Request, res: Response, next: any) => {
+  if (!req.isAuthenticated()) return res.sendStatus(401);
+  
+  try {
+    const settings = await storage.getUserSettings(req.user!.id);
+    if (!settings || !settings.isAdmin) {
+      return res.status(403).json({ error: "Admin access required" });
+    }
+    next();
+  } catch (error) {
+    return res.status(500).json({ error: "Failed to verify admin status" });
+  }
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication routes
   setupAuth(app);
@@ -213,6 +228,104 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ isAdmin });
     } catch (error) {
       res.status(500).json({ error: "Failed to check admin status" });
+    }
+  });
+  
+  // Admin-only endpoints
+  
+  // Get all users for admin dashboard
+  app.get("/api/admin/users", isAdmin, async (req, res) => {
+    try {
+      // In a real implementation, we would fetch actual user data from the database
+      // For now, we'll return simulated user data
+      res.json([
+        {
+          id: 1,
+          username: "admin",
+          email: "admin@example.com",
+          joinedDate: "2023-01-01T00:00:00.000Z",
+          lastActive: "2023-03-28T10:30:00.000Z",
+          mealCount: 45,
+          habitCount: 5,
+          calorieAverage: 2150
+        },
+        {
+          id: 2,
+          username: "jane_smith",
+          email: "jane@example.com",
+          joinedDate: "2023-01-15T00:00:00.000Z",
+          lastActive: "2023-03-27T14:20:00.000Z",
+          mealCount: 32,
+          habitCount: 3,
+          calorieAverage: 1950
+        },
+        {
+          id: 3,
+          username: "john_doe",
+          email: "john@example.com",
+          joinedDate: "2023-02-05T00:00:00.000Z",
+          lastActive: "2023-03-25T09:45:00.000Z",
+          mealCount: 18,
+          habitCount: 2,
+          calorieAverage: 2340
+        }
+      ]);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+  
+  // Get app analytics for admin dashboard
+  app.get("/api/admin/analytics", isAdmin, async (req, res) => {
+    try {
+      // In a real implementation, we would calculate actual analytics
+      // For now, we'll return simulated analytics data
+      res.json({
+        userStats: {
+          total: 156,
+          activeThisMonth: 98,
+          newThisMonth: 23,
+          retentionRate: 78
+        },
+        nutritionStats: {
+          mealLogsTotal: 4532,
+          avgMealsPerUser: 29,
+          popularIngredients: [
+            { name: "Chicken Breast", count: 1245 },
+            { name: "Brown Rice", count: 987 },
+            { name: "Broccoli", count: 856 },
+            { name: "Egg", count: 725 },
+            { name: "Salmon", count: 654 }
+          ],
+          popularCookingMethods: [
+            { name: "Grilled", count: 1657 },
+            { name: "Baked", count: 1243 },
+            { name: "Steamed", count: 987 },
+            { name: "Roasted", count: 876 },
+            { name: "Raw", count: 765 }
+          ]
+        },
+        habitStats: {
+          totalHabits: 642,
+          avgHabitsPerUser: 4.1,
+          completionRate: 68,
+          popularHabitTypes: [
+            { type: "Water Intake", count: 134 },
+            { type: "Exercise", count: 112 },
+            { type: "Meal Timing", count: 98 },
+            { type: "Sleep Schedule", count: 87 },
+            { type: "Meditation", count: 65 }
+          ]
+        },
+        systemStats: {
+          apiRequests: 26547,
+          avgResponseTime: 145, // in ms
+          errorRate: 0.8, // percentage
+          peakHour: 18 // 6 PM
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
   

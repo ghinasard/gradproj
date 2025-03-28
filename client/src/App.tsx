@@ -11,6 +11,7 @@ import HabitsPage from "@/pages/habits-page";
 import CalendarPage from "@/pages/calendar-page";
 import SettingsPage from "@/pages/settings-page";
 import AiAssistantPage from "@/pages/ai-assistant-page";
+import AdminDashboard from "@/pages/admin-dashboard";
 import { ProtectedRoute } from "./lib/protected-route";
 
 function Router() {
@@ -22,6 +23,7 @@ function Router() {
       <ProtectedRoute path="/calendar" component={CalendarPage} />
       <ProtectedRoute path="/ai-assistant" component={AiAssistantPage} />
       <ProtectedRoute path="/settings" component={SettingsPage} />
+      <ProtectedRoute path="/admin" component={AdminDashboard} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>
