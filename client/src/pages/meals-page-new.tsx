@@ -177,7 +177,7 @@ const MealItem = ({ meal, onEdit, onDelete }: { meal: Meal, onEdit: (meal: Meal)
             {meal.ingredients.map((ingredient, i) => (
               <li key={i}>
                 {ingredient.name} ({ingredient.quantity}) 
-                {ingredient.cookingMethod && ` - ${ingredient.cookingMethod}`} 
+                {ingredient.cookingMethod && ` - ${typeof ingredient.cookingMethod === 'string' ? ingredient.cookingMethod : ingredient.cookingMethod?.name}`} 
                 - {ingredient.calories} kcal
               </li>
             ))}
@@ -222,6 +222,36 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
       return await res.json() as CookingMethod[];
     },
   });
+  
+  // Helper function to render cooking method options
+  const renderCookingMethodOptions = () => {
+    if (Array.isArray(cookingMethods) && cookingMethods.length > 0) {
+      if (typeof cookingMethods[0] === 'string') {
+        // Safe cast to string array
+        const stringMethods = cookingMethods as unknown as string[];
+        return stringMethods.map((method) => (
+          <SelectItem key={method} value={method}>
+            {method}
+          </SelectItem>
+        ));
+      } else {
+        // Safe cast to CookingMethod array
+        const objectMethods = cookingMethods as unknown as CookingMethod[];
+        return objectMethods.map((method) => (
+          <SelectItem key={method.id.toString()} value={method.name}>
+            {method.name}
+          </SelectItem>
+        ));
+      }
+    } else {
+      // Default cooking methods if none are available
+      return ["Raw", "Boiled", "Steamed", "Fried", "Grilled", "Baked", "Roasted", "Sautéed"].map((method) => (
+        <SelectItem key={method} value={method}>
+          {method}
+        </SelectItem>
+      ));
+    }
+  };
 
   // Get pre-made meals from API
   const { data: premadeMeals = [], isLoading: isLoadingPremadeMeals } = useQuery({
@@ -389,11 +419,30 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
     const baseCalories = selectedIngredient.calories || 0;
     
     // Find the multiplier for this cooking method
-    const method = cookingMethods.find(m => m.name === cookingMethodName);
-    if (!method) return;
+    let adjustedCalories = baseCalories;
     
-    // Calculate adjusted calories based on cooking method
-    const adjustedCalories = Math.round(baseCalories * method.calorieMultiplier);
+    if (Array.isArray(cookingMethods) && cookingMethods.length > 0) {
+      if (typeof cookingMethods[0] === 'string') {
+        // Using default multipliers for string-based cooking methods
+        const multipliers: Record<string, number> = {
+          "Raw": 1.0,
+          "Boiled": 0.95,
+          "Steamed": 0.9,
+          "Fried": 1.5,
+          "Grilled": 1.2,
+          "Baked": 1.1,
+          "Roasted": 1.3,
+          "Sautéed": 1.4
+        };
+        adjustedCalories = Math.round(baseCalories * (multipliers[cookingMethodName] || 1.0));
+      } else {
+        // Using API-provided cooking methods with multipliers
+        const method = (cookingMethods as CookingMethod[]).find(m => m.name === cookingMethodName);
+        if (method) {
+          adjustedCalories = Math.round(baseCalories * method.calorieMultiplier);
+        }
+      }
+    }
     
     // Update the form
     form.setValue(`ingredients.${index}.cookingMethod`, cookingMethodName);
@@ -480,7 +529,9 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
                 quantity: `${ing.quantity} ${ingredient?.unit || ''}`,
                 calories: ingredient?.nutritionPerUnit.calories || 0,
                 cookingMethod: ing.cookingMethodId 
-                  ? cookingMethods.find(m => m.id === ing.cookingMethodId)?.name 
+                  ? Array.isArray(cookingMethods) && cookingMethods.length > 0 && typeof cookingMethods[0] !== 'string'
+                    ? (cookingMethods as CookingMethod[]).find(m => m.id === ing.cookingMethodId)?.name
+                    : "Unknown"
                   : undefined
               };
             })
@@ -736,11 +787,7 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {cookingMethods.map((method) => (
-                              <SelectItem key={method} value={method}>
-                                {method}
-                              </SelectItem>
-                            ))}
+                            {renderCookingMethodOptions()}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -840,7 +887,7 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
                         return (
                           <li key={idx} className="flex items-center">
                             <span>{ingredient?.name} ({ing.quantity} {ingredient?.unit})</span>
-                            {cookingMethod && <span className="text-xs text-muted-foreground ml-1">- {cookingMethod?.name}</span>}
+                            {cookingMethod && <span className="text-xs text-muted-foreground ml-1">- {typeof cookingMethod === 'string' ? cookingMethod : cookingMethod?.name}</span>}
                           </li>
                         );
                       })}
