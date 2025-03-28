@@ -47,7 +47,7 @@ type Meal = {
 };
 
 const mealTypes = ["Breakfast", "Lunch", "Dinner", "Snack"];
-const cookingMethods = ["Raw", "Boiled", "Steamed", "Fried", "Grilled", "Baked", "Roasted", "Sautéed"];
+const defaultCookingMethods = ["Raw", "Boiled", "Steamed", "Fried", "Grilled", "Baked", "Roasted", "Sautéed"];
 
 // Ingredient schema
 const ingredientSchema = z.object({
@@ -219,6 +219,31 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
       return await res.json() as CookingMethod[];
     },
   });
+  
+  // Helper function to render cooking method options
+  const renderCookingMethodOptions = () => {
+    if (Array.isArray(cookingMethods) && cookingMethods.length > 0) {
+      if (typeof cookingMethods[0] === 'string') {
+        return (cookingMethods as string[]).map((method) => (
+          <SelectItem key={method} value={method}>
+            {method}
+          </SelectItem>
+        ));
+      } else {
+        return (cookingMethods as CookingMethod[]).map((method) => (
+          <SelectItem key={method.id.toString()} value={method.name}>
+            {method.name}
+          </SelectItem>
+        ));
+      }
+    } else {
+      return defaultCookingMethods.map((method) => (
+        <SelectItem key={method} value={method}>
+          {method}
+        </SelectItem>
+      ));
+    }
+  };
 
   // Get pre-made meals from API
   const { data: premadeMeals = [], isLoading: isLoadingPremadeMeals } = useQuery({
@@ -386,11 +411,32 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
     const baseCalories = selectedIngredient.calories || 0;
     
     // Find the multiplier for this cooking method
-    const method = cookingMethods.find(m => m.name === cookingMethodName);
-    if (!method) return;
+    let adjustedCalories = baseCalories;
     
-    // Calculate adjusted calories based on cooking method
-    const adjustedCalories = Math.round(baseCalories * method.calorieMultiplier);
+    if (Array.isArray(cookingMethods) && cookingMethods.length > 0) {
+      // Check if cookingMethods is an array of objects or strings
+      if (typeof cookingMethods[0] === 'string') {
+        // Using default multipliers for string-based cooking methods
+        const multipliers: Record<string, number> = {
+          "Raw": 1.0,
+          "Boiled": 0.95,
+          "Steamed": 0.9,
+          "Fried": 1.5,
+          "Grilled": 1.2,
+          "Baked": 1.1,
+          "Roasted": 1.3,
+          "Sautéed": 1.4
+        };
+        adjustedCalories = Math.round(baseCalories * (multipliers[cookingMethodName] || 1.0));
+      } else {
+        // Using API-provided cooking methods with multipliers
+        const method = cookingMethods.find((m: any) => 
+          typeof m === 'object' && m.name === cookingMethodName);
+        if (method && typeof method === 'object' && 'calorieMultiplier' in method) {
+          adjustedCalories = Math.round(baseCalories * method.calorieMultiplier);
+        }
+      }
+    }
     
     // Update the form
     form.setValue(`ingredients.${index}.cookingMethod`, cookingMethodName);
