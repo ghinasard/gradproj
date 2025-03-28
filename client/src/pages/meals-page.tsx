@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useQuery } from "@tanstack/react-query";
-import { getQueryFn } from "@/lib/queryClient";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { getQueryFn, apiRequest, queryClient } from "@/lib/queryClient";
 import { 
   Loader2, Search, Plus, AlertCircle, MoreVertical, 
-  Pencil, Trash2, Copy, Share, CalendarRange 
+  Pencil, Trash2, Copy, Share, CalendarRange, X, Check,
+  Pizza
 } from "lucide-react";
 import { 
   DropdownMenu,
@@ -14,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -24,6 +25,9 @@ import { Badge } from "@/components/ui/badge";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useToast } from "@/hooks/use-toast";
+import { Combobox } from "@/components/ui/combobox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import Sidebar from "@/components/dashboard/Sidebar";
 
 // Meal type definition
@@ -143,9 +147,115 @@ const MealItem = ({ meal, onEdit, onDelete }: { meal: Meal, onEdit: (meal: Meal)
   );
 };
 
+// Type definitions for our API responses
+type Ingredient = {
+  id: number;
+  name: string;
+  category: string;
+  nutritionPerUnit: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+  };
+  unit: string;
+};
+
+type CookingMethod = {
+  id: number;
+  name: string;
+  calorieMultiplier: number;
+  description: string;
+};
+
+type PremadeMeal = {
+  id: number;
+  name: string;
+  category: string;
+  ingredients: Array<{
+    ingredientId: number;
+    quantity: number;
+    cookingMethodId?: number;
+  }>;
+  totalNutrition: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+  };
+};
+
 // Add meal form component
 const AddMealForm = ({ onClose }: { onClose: () => void }) => {
+  const { toast } = useToast();
   const [ingredients, setIngredients] = useState([{ ...defaultIngredient }]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedPremadeMeal, setSelectedPremadeMeal] = useState<PremadeMeal | null>(null);
+  const [totalCalories, setTotalCalories] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
+  const [showPremadeMealSuggestion, setShowPremadeMealSuggestion] = useState(false);
+  const [suggestedMeal, setSuggestedMeal] = useState<PremadeMeal | null>(null);
+  
+  // Get ingredients from API
+  const { data: ingredientOptions = [], isLoading: isLoadingIngredients } = useQuery({
+    queryKey: ['/api/ingredients', searchQuery],
+    queryFn: async () => {
+      const url = searchQuery 
+        ? `/api/ingredients?q=${encodeURIComponent(searchQuery)}` 
+        : '/api/ingredients';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Failed to fetch ingredients');
+      return await res.json() as Ingredient[];
+    },
+    enabled: true,
+  });
+
+  // Get cooking methods from API
+  const { data: cookingMethods = [], isLoading: isLoadingCookingMethods } = useQuery({
+    queryKey: ['/api/cooking-methods'],
+    queryFn: async () => {
+      const res = await fetch('/api/cooking-methods');
+      if (!res.ok) throw new Error('Failed to fetch cooking methods');
+      return await res.json() as CookingMethod[];
+    },
+  });
+
+  // Get pre-made meals from API
+  const { data: premadeMeals = [], isLoading: isLoadingPremadeMeals } = useQuery({
+    queryKey: ['/api/premade-meals', searchQuery],
+    queryFn: async () => {
+      const url = searchQuery 
+        ? `/api/premade-meals?q=${encodeURIComponent(searchQuery)}` 
+        : '/api/premade-meals';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Failed to fetch pre-made meals');
+      return await res.json() as PremadeMeal[];
+    },
+    enabled: true,
+  });
+
+  // Create meal mutation
+  const createMealMutation = useMutation({
+    mutationFn: async (mealData: any) => {
+      const res = await apiRequest('POST', '/api/meals', mealData);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/meals'] });
+      toast({
+        title: 'Meal added',
+        description: 'Your meal has been successfully added.',
+      });
+      onClose();
+    },
+    onError: (error) => {
+      toast({
+        title: 'Failed to add meal',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
   
   const form = useForm<MealFormValues>({
     resolver: zodResolver(addMealSchema),
@@ -165,13 +275,162 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
   });
 
   const inputMethod = form.watch("inputMethod");
+  const watchedIngredients = form.watch("ingredients") || [];
+  const mealName = form.watch("name");
   
+  // Update total calories when ingredients change
+  useEffect(() => {
+    if (inputMethod === "ingredients" && watchedIngredients.length > 0) {
+      calculateTotalCalories();
+      checkForSimilarMeals();
+    }
+  }, [watchedIngredients, inputMethod]);
+
+  // Calculate total calories from ingredients
+  const calculateTotalCalories = async () => {
+    try {
+      // For a real implementation, we'd send the ingredients to the API
+      // For now, we'll just add up the calories directly
+      const total = watchedIngredients.reduce((sum, ingredient) => {
+        return sum + (ingredient.calories || 0);
+      }, 0);
+      
+      setTotalCalories(total);
+    } catch (error) {
+      console.error("Error calculating total calories:", error);
+    }
+  };
+
+  // Check if current ingredients match any pre-made meals
+  const checkForSimilarMeals = () => {
+    if (!mealName || watchedIngredients.length < 2 || premadeMeals.length === 0) {
+      setShowPremadeMealSuggestion(false);
+      return;
+    }
+
+    // Get ingredient names for comparison
+    const currentIngredientNames = watchedIngredients
+      .map(ing => ing.name.toLowerCase())
+      .filter(name => name.length > 0);
+
+    if (currentIngredientNames.length < 2) return;
+
+    // Find potential matches in pre-made meals
+    const similarMeals = premadeMeals.filter(meal => {
+      const mealIngredientCount = meal.ingredients.length;
+      let matchCount = 0;
+      
+      // This is a simplified matching algorithm
+      // A real implementation would be more sophisticated
+      meal.ingredients.forEach(mealIng => {
+        const matchedIngredient = ingredientOptions.find(opt => opt.id === mealIng.ingredientId);
+        if (matchedIngredient) {
+          const ingName = matchedIngredient.name.toLowerCase();
+          if (currentIngredientNames.some(name => ingName.includes(name) || name.includes(ingName))) {
+            matchCount++;
+          }
+        }
+      });
+
+      // Consider it a match if at least 50% of ingredients match
+      return (matchCount / mealIngredientCount >= 0.5);
+    });
+
+    if (similarMeals.length > 0) {
+      setSuggestedMeal(similarMeals[0]);
+      setShowPremadeMealSuggestion(true);
+    } else {
+      setShowPremadeMealSuggestion(false);
+    }
+  };
+  
+  // Helper to format ingredient options for combobox
+  const formatIngredientOptions = () => {
+    return ingredientOptions.map(ingredient => ({
+      value: ingredient.id.toString(),
+      label: `${ingredient.name} (${ingredient.unit}, ${ingredient.nutritionPerUnit.calories} kcal)`,
+    }));
+  };
+
+  // Helper to format pre-made meal options for combobox
+  const formatPremadeMealOptions = () => {
+    return premadeMeals.map(meal => ({
+      value: meal.id.toString(),
+      label: `${meal.name} (${meal.totalNutrition.calories} kcal)`,
+    }));
+  };
+
+  // Handle ingredient selection
+  const handleIngredientSelect = async (ingredientId: string, index: number) => {
+    const selectedIngredient = ingredientOptions.find(ing => ing.id.toString() === ingredientId);
+    
+    if (!selectedIngredient) return;
+    
+    // Update the form with the selected ingredient info
+    form.setValue(`ingredients.${index}.name`, selectedIngredient.name);
+    form.setValue(`ingredients.${index}.calories`, selectedIngredient.nutritionPerUnit.calories);
+    
+    // Update local state
+    const updatedIngredients = [...ingredients];
+    updatedIngredients[index] = {
+      ...updatedIngredients[index],
+      name: selectedIngredient.name,
+      calories: selectedIngredient.nutritionPerUnit.calories,
+    };
+    setIngredients(updatedIngredients);
+  };
+
+  // Handle cooking method selection
+  const handleCookingMethodChange = async (cookingMethodName: string, index: number) => {
+    const selectedIngredient = watchedIngredients[index];
+    const baseCalories = selectedIngredient.calories || 0;
+    
+    // Find the multiplier for this cooking method
+    const method = cookingMethods.find(m => m.name === cookingMethodName);
+    if (!method) return;
+    
+    // Calculate adjusted calories based on cooking method
+    const adjustedCalories = Math.round(baseCalories * method.calorieMultiplier);
+    
+    // Update the form
+    form.setValue(`ingredients.${index}.cookingMethod`, cookingMethodName);
+    form.setValue(`ingredients.${index}.calories`, adjustedCalories);
+    
+    // Update local state
+    const updatedIngredients = [...ingredients];
+    updatedIngredients[index] = {
+      ...updatedIngredients[index],
+      cookingMethod: cookingMethodName,
+      calories: adjustedCalories,
+    };
+    setIngredients(updatedIngredients);
+  };
+
+  // Handle pre-made meal selection
+  const handlePremadeMealSelect = async (mealId: string) => {
+    const selected = premadeMeals.find(meal => meal.id.toString() === mealId);
+    if (!selected) return;
+    
+    setSelectedPremadeMeal(selected);
+    
+    // Update the form with the pre-made meal details
+    form.setValue('name', selected.name);
+    form.setValue('recipe.name', selected.name);
+    form.setValue('recipe.calories', selected.totalNutrition.calories);
+    form.setValue('recipe.servingSize', '1 serving');
+    
+    // Set total calories
+    setTotalCalories(selected.totalNutrition.calories);
+  };
+
+  // Add a new ingredient to the form
   const addIngredient = () => {
     setIngredients([...ingredients, { ...defaultIngredient }]);
     const currentIngredients = form.getValues("ingredients") || [];
     form.setValue("ingredients", [...currentIngredients, { ...defaultIngredient }]);
   };
   
+  // Remove an ingredient from the form
   const removeIngredient = (index: number) => {
     const updatedIngredients = [...ingredients];
     updatedIngredients.splice(index, 1);
@@ -179,10 +438,54 @@ const AddMealForm = ({ onClose }: { onClose: () => void }) => {
     form.setValue("ingredients", updatedIngredients);
   };
   
+  // Apply suggested pre-made meal
+  const applySuggestedMeal = () => {
+    if (!suggestedMeal) return;
+    
+    handlePremadeMealSelect(suggestedMeal.id.toString());
+    form.setValue('inputMethod', 'recipe');
+    setShowPremadeMealSuggestion(false);
+  };
+  
+  // Form submission handler
   const onSubmit = (values: MealFormValues) => {
-    console.log("Form submitted:", values);
-    // Here you would normally save the meal via API
-    onClose();
+    setIsSaving(true);
+    
+    // Calculate total calories for the meal
+    let totalCaloriesValue = 0;
+    
+    if (values.inputMethod === 'ingredients' && values.ingredients) {
+      totalCaloriesValue = values.ingredients.reduce((sum, ing) => sum + (ing.calories || 0), 0);
+    } else if (values.inputMethod === 'recipe' && values.recipe) {
+      totalCaloriesValue = values.recipe.calories;
+    }
+    
+    // Prepare data for submission
+    const mealData = {
+      name: values.name,
+      mealType: values.mealType,
+      date: values.date,
+      time: values.time,
+      calories: totalCaloriesValue,
+      ingredients: values.inputMethod === 'ingredients' 
+        ? values.ingredients 
+        : selectedPremadeMeal 
+          ? selectedPremadeMeal.ingredients.map(ing => {
+              const ingredient = ingredientOptions.find(i => i.id === ing.ingredientId);
+              return {
+                name: ingredient?.name || 'Unknown',
+                quantity: `${ing.quantity} ${ingredient?.unit || ''}`,
+                calories: ingredient?.nutritionPerUnit.calories || 0,
+                cookingMethod: ing.cookingMethodId 
+                  ? cookingMethods.find(m => m.id === ing.cookingMethodId)?.name 
+                  : undefined
+              };
+            })
+          : [],
+    };
+    
+    // Submit to API
+    createMealMutation.mutate(mealData);
   };
   
   return (

@@ -6,7 +6,7 @@ import NotFound from "@/pages/not-found";
 import { AuthProvider } from "./hooks/use-auth";
 import Dashboard from "@/pages/dashboard";
 import AuthPage from "@/pages/auth-page";
-import MealsPage from "@/pages/meals-page";
+import MealsPage from "@/pages/meals-page-new";
 import HabitsPage from "@/pages/habits-page";
 import CalendarPage from "@/pages/calendar-page";
 import SettingsPage from "@/pages/settings-page";
