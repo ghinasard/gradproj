@@ -7,7 +7,7 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   email: text("email").notNull().unique(),
   password: text("password_hash").notNull(), // Match the DB schema's password_hash column
-  dietaryPreferences: jsonb("dietary_preferences").default({}).notNull(),
+  dietaryPreferences: jsonb("dietary_preferences").default('{}').notNull(),
   createdAt: timestamp("created_at").defaultNow()
 });
 
@@ -38,7 +38,7 @@ export const nutritionalInfo = pgTable("nutritional_info", {
   id: serial("nutrition_id").primaryKey(),
   ingredientId: integer("ingredient_id").references(() => ingredients.id, { onDelete: "cascade" }),
   cookingMethod: text("cooking_method"),
-  nutrition: jsonb("nutrition").notNull().default({})
+  nutrition: jsonb("nutrition").notNull().default('{}')
 });
 
 export const meals = pgTable("meals", {
@@ -46,7 +46,7 @@ export const meals = pgTable("meals", {
   userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
   name: text("meal_name").notNull(),
   categoryId: integer("category_id").references(() => categories.id, { onDelete: "set null" }),
-  nutrition: jsonb("nutrition").notNull().default({}),
+  nutrition: jsonb("nutrition").notNull().default('{}'),
   createdAt: timestamp("created_at").defaultNow()
 });
 
