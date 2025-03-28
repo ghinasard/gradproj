@@ -62,7 +62,19 @@ export const foodHabits = pgTable("food_habits", {
   id: serial("habit_id").primaryKey(),
   userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
   name: text("habit_name").notNull(),
+  description: text("description"),
   frequency: text("frequency"),
+  timeOfDay: text("time_of_day"),
   startDate: timestamp("start_date").notNull(),
-  status: text("status").default("active")
+  status: text("status").default("active"),
+  streakDays: integer("streak_days").default(0),
+  backgroundColor: text("background_color").default("blue"),
+  type: text("habit_type").default("diet")
+});
+
+export const userPreferences = pgTable("user_preferences", {
+  userId: integer("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  theme: text("theme").default("light"),
+  accentColor: text("accent_color").default("blue"),
+  isAdmin: boolean("is_admin").default(false),
 });

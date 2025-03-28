@@ -148,6 +148,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Failed to fetch challenges" });
     }
   });
+  
+  // Habits API endpoints
+  app.get("/api/habits", isAuthenticated, async (req, res) => {
+    try {
+      const habits = await storage.getUserHabits(req.user!.id);
+      res.json(habits);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch habits" });
+    }
+  });
+  
+  app.post("/api/habits", isAuthenticated, async (req, res) => {
+    try {
+      const newHabit = await storage.createUserHabit(req.user!.id, req.body);
+      res.status(201).json(newHabit);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create habit" });
+    }
+  });
+  
+  app.put("/api/habits/:id", isAuthenticated, async (req, res) => {
+    try {
+      const habitId = parseInt(req.params.id);
+      const updatedHabit = await storage.updateUserHabit(req.user!.id, habitId, req.body);
+      res.json(updatedHabit);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update habit" });
+    }
+  });
+  
+  app.delete("/api/habits/:id", isAuthenticated, async (req, res) => {
+    try {
+      const habitId = parseInt(req.params.id);
+      const success = await storage.deleteUserHabit(req.user!.id, habitId);
+      if (success) {
+        res.sendStatus(204);
+      } else {
+        res.status(404).json({ error: "Habit not found" });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete habit" });
+    }
+  });
 
   // User preferences API endpoint
   app.put("/api/user/preferences", isAuthenticated, async (req, res) => {
@@ -159,6 +202,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(updatedUser);
     } catch (error) {
       res.status(500).json({ error: "Failed to update preferences" });
+    }
+  });
+  
+  // Admin API endpoints
+  app.get("/api/admin/check", isAuthenticated, async (req, res) => {
+    try {
+      const settings = await storage.getUserSettings(req.user!.id);
+      const isAdmin = settings && settings.isAdmin === true;
+      res.json({ isAdmin });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check admin status" });
+    }
+  });
+  
+  // User settings API endpoints
+  app.get("/api/settings", isAuthenticated, async (req, res) => {
+    try {
+      const settings = await storage.getUserSettings(req.user!.id);
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch settings" });
+    }
+  });
+  
+  app.put("/api/settings", isAuthenticated, async (req, res) => {
+    try {
+      const updatedSettings = await storage.updateUserSettings(req.user!.id, req.body);
+      res.json(updatedSettings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update settings" });
     }
   });
   

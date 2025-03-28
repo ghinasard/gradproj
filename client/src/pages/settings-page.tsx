@@ -19,6 +19,7 @@ import Sidebar from '@/components/dashboard/Sidebar';
 
 const settingsSchema = z.object({
   theme: z.enum(['light', 'dark', 'system']),
+  accentColor: z.enum(['blue', 'green', 'red', 'purple', 'orange', 'teal']),
   calorieGoal: z.number().min(500).max(10000),
   proteinGoal: z.number().min(10).max(500),
   carbsGoal: z.number().min(10).max(500),
@@ -71,6 +72,7 @@ export default function SettingsPage() {
     resolver: zodResolver(settingsSchema),
     defaultValues: {
       theme: 'light',
+      accentColor: 'blue',
       calorieGoal: 2000,
       proteinGoal: 150,
       carbsGoal: 200,
@@ -141,6 +143,53 @@ export default function SettingsPage() {
                                   <SelectItem value="light">Light</SelectItem>
                                   <SelectItem value="dark">Dark</SelectItem>
                                   <SelectItem value="system">System</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="accentColor"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Accent Color</FormLabel>
+                              <Select
+                                onValueChange={field.onChange}
+                                defaultValue={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select accent color" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="blue" className="flex items-center gap-2">
+                                    <div className="h-4 w-4 rounded-full bg-blue-500" />
+                                    <span>Blue</span>
+                                  </SelectItem>
+                                  <SelectItem value="green" className="flex items-center gap-2">
+                                    <div className="h-4 w-4 rounded-full bg-green-500" />
+                                    <span>Green</span>
+                                  </SelectItem>
+                                  <SelectItem value="red" className="flex items-center gap-2">
+                                    <div className="h-4 w-4 rounded-full bg-red-500" />
+                                    <span>Red</span>
+                                  </SelectItem>
+                                  <SelectItem value="purple" className="flex items-center gap-2">
+                                    <div className="h-4 w-4 rounded-full bg-purple-500" />
+                                    <span>Purple</span>
+                                  </SelectItem>
+                                  <SelectItem value="orange" className="flex items-center gap-2">
+                                    <div className="h-4 w-4 rounded-full bg-orange-500" />
+                                    <span>Orange</span>
+                                  </SelectItem>
+                                  <SelectItem value="teal" className="flex items-center gap-2">
+                                    <div className="h-4 w-4 rounded-full bg-teal-500" />
+                                    <span>Teal</span>
+                                  </SelectItem>
                                 </SelectContent>
                               </Select>
                               <FormMessage />

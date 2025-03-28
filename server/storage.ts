@@ -65,6 +65,7 @@ export type UserMeal = {
 
 export type UserSettings = {
   theme: string;
+  accentColor: string;
   calorieGoal: number;
   proteinGoal: number;
   carbsGoal: number;
@@ -72,6 +73,7 @@ export type UserSettings = {
   measurementUnit: string;
   notifications: boolean;
   language: string;
+  isAdmin?: boolean;
 };
 
 // Interface for storage operations
@@ -112,6 +114,12 @@ export interface IStorage {
   // Challenge operations
   getUserChallenges(userId: number): Promise<any[]>;
   
+  // Habit operations
+  getUserHabits(userId: number): Promise<any[]>;
+  createUserHabit(userId: number, habit: any): Promise<any>;
+  updateUserHabit(userId: number, habitId: number, habit: any): Promise<any>;
+  deleteUserHabit(userId: number, habitId: number): Promise<boolean>;
+  
   // Calculate nutrition
   calculateMealNutrition(ingredients: Array<{
     ingredientId: number;
@@ -136,8 +144,10 @@ export class MemStorage implements IStorage {
   private userSettings: Map<number, UserSettings>;
   private goals: Map<number, any[]>;
   private challenges: Map<number, any[]>;
+  private habits: Map<number, any[]>;
   private currentId: number;
   private mealId: number;
+  private habitId: number;
   
   constructor() {
     this.sessionStore = new MemoryStore({
@@ -152,8 +162,10 @@ export class MemStorage implements IStorage {
     this.userSettings = new Map();
     this.goals = new Map();
     this.challenges = new Map();
+    this.habits = new Map();
     this.currentId = 1;
     this.mealId = 1;
+    this.habitId = 1;
     
     // Add some default data for the dashboard
     this.initializeDefaultData();
@@ -485,13 +497,15 @@ export class MemStorage implements IStorage {
     // Default user settings
     const defaultSettings: UserSettings = {
       theme: 'light',
+      accentColor: 'blue',
       calorieGoal: 2000,
       proteinGoal: 150,
       carbsGoal: 200,
       fatGoal: 65,
       measurementUnit: 'metric',
       notifications: true,
-      language: 'english'
+      language: 'english',
+      isAdmin: false
     };
     this.userSettings.set(1, defaultSettings);
 
@@ -588,6 +602,51 @@ export class MemStorage implements IStorage {
     ];
     this.meals.set(1, userMeals);
     this.mealId = 4; // Next meal ID
+    
+    // Initialize habits
+    const userHabits = [
+      {
+        id: 1,
+        userId: 1,
+        name: "Drink 8 glasses of water",
+        description: "Stay hydrated throughout the day",
+        type: "hydration",
+        frequency: "daily",
+        timeOfDay: "all-day",
+        streakDays: 5,
+        backgroundColor: "blue",
+        startDate: new Date(),
+        status: "active"
+      },
+      {
+        id: 2,
+        userId: 1,
+        name: "No processed sugar",
+        description: "Avoid foods with added sugar",
+        type: "diet",
+        frequency: "daily",
+        timeOfDay: "all-day",
+        streakDays: 3,
+        backgroundColor: "red",
+        startDate: new Date(),
+        status: "active"
+      },
+      {
+        id: 3,
+        userId: 1,
+        name: "Take vitamins",
+        description: "Daily supplements",
+        type: "supplement",
+        frequency: "daily",
+        timeOfDay: "morning",
+        streakDays: 10,
+        backgroundColor: "green",
+        startDate: new Date(),
+        status: "active"
+      }
+    ];
+    this.habits.set(1, userHabits);
+    this.habitId = 4; // Next habit ID
   }
   
   // User operations
@@ -629,13 +688,15 @@ export class MemStorage implements IStorage {
     this.challenges.set(id, []);
     this.userSettings.set(id, {
       theme: 'light',
+      accentColor: 'blue',
       calorieGoal: 2000,
       proteinGoal: 150,
       carbsGoal: 200,
       fatGoal: 65,
       measurementUnit: 'metric',
       notifications: true,
-      language: 'english'
+      language: 'english',
+      isAdmin: false
     });
     
     // Copy default data for demo purposes
@@ -649,6 +710,10 @@ export class MemStorage implements IStorage {
     
     if (this.challenges.has(1)) {
       this.challenges.set(id, [...(this.challenges.get(1) || [])]);
+    }
+    
+    if (this.habits.has(1)) {
+      this.habits.set(id, [...(this.habits.get(1) || [])]);
     }
     
     return user;
@@ -772,13 +837,15 @@ export class MemStorage implements IStorage {
     if (!settings) {
       const defaultSettings: UserSettings = {
         theme: 'light',
+        accentColor: 'blue',
         calorieGoal: 2000,
         proteinGoal: 150,
         carbsGoal: 200,
         fatGoal: 65,
         measurementUnit: 'metric',
         notifications: true,
-        language: 'english'
+        language: 'english',
+        isAdmin: false
       };
       this.userSettings.set(userId, defaultSettings);
       return defaultSettings;
@@ -805,6 +872,61 @@ export class MemStorage implements IStorage {
   // Challenge operations
   async getUserChallenges(userId: number): Promise<any[]> {
     return this.challenges.get(userId) || [];
+  }
+  
+  // Habit operations
+  async getUserHabits(userId: number): Promise<any[]> {
+    return this.habits.get(userId) || [];
+  }
+  
+  async createUserHabit(userId: number, habit: any): Promise<any> {
+    const userHabits = this.habits.get(userId) || [];
+    const newHabit = {
+      ...habit,
+      id: this.habitId++,
+      userId,
+      startDate: new Date(),
+      streakDays: 0,
+      status: "active"
+    };
+    
+    userHabits.push(newHabit);
+    this.habits.set(userId, userHabits);
+    
+    return newHabit;
+  }
+  
+  async updateUserHabit(userId: number, habitId: number, habit: any): Promise<any> {
+    const userHabits = this.habits.get(userId) || [];
+    const habitIndex = userHabits.findIndex(h => h.id === habitId);
+    
+    if (habitIndex === -1) {
+      throw new Error("Habit not found");
+    }
+    
+    const updatedHabit = {
+      ...userHabits[habitIndex],
+      ...habit
+    };
+    
+    userHabits[habitIndex] = updatedHabit;
+    this.habits.set(userId, userHabits);
+    
+    return updatedHabit;
+  }
+  
+  async deleteUserHabit(userId: number, habitId: number): Promise<boolean> {
+    const userHabits = this.habits.get(userId) || [];
+    const habitIndex = userHabits.findIndex(h => h.id === habitId);
+    
+    if (habitIndex === -1) {
+      return false;
+    }
+    
+    userHabits.splice(habitIndex, 1);
+    this.habits.set(userId, userHabits);
+    
+    return true;
   }
   
   // Calculate meal nutrition based on ingredients and cooking methods
